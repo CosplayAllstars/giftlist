@@ -4,7 +4,6 @@
 
 - Added a dedicated frontend stylesheet at `css/family-gift-registry.css`
 - Added distinct reservation indicators: green for the current user's reservation and blue for another family member's reservation
-- Added explanatory tooltips to reservation indicators
 - Preserved the rule that gift owners cannot see reservation status for their own gifts
 - Enqueued the stylesheet using the plugin version for cache invalidation
 - Updated plugin documentation and release metadata

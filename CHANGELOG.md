@@ -9,6 +9,7 @@
 - Action notices ("Gift idea added" etc.) now also appear on standalone list pages, and never more than once per page
 - Availability filtering now happens in the database query instead of after fetching every gift; results are unchanged (availability only applies to other members' gifts, as before)
 - Occasion filter now uses the same allowed-occasions list as gift validation
+- Filters now keep a minimum width (`min-width: 20%`) so they do not collapse when a filter combination returns no gifts
 - Removed stray files from the repository: the 0.1.3 release ZIP, a duplicate stylesheet at the plugin root, and an empty includes/s.txt
 - No database schema changes
 

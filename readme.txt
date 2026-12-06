@@ -12,53 +12,91 @@ A private, front-end family gift list with owner-controlled entries and private 
 
 == Description ==
 
-Family Gift Registry provides front-end gift submission and browsing for logged-in WordPress users.
+Family Gift Registry provides a private front-end gift registry for logged-in WordPress users.
 
-Version 0.1.0 includes:
-* Custom database tables for gifts and reservations
+Features include:
 * Front-end gift submission, editing and deletion
-* Family list with member, occasion and availability filters
-* Reservation status hidden from the gift owner
-* Email notifications to other registered users when enabled
-* Theme-inherited styling with minimal plugin CSS
+* Combined registry, add-only and list-only shortcodes
+* Family member, occasion and availability filters
+* Private gift reservations with owner privacy protection
+* Green and blue reservation indicators to distinguish who made a reservation without revealing another member's identity
+* Optional email notifications when a new gift is added
+* Administrator CSV import with validation preview and confirmation
+* Theme-inherited presentation with a dedicated stylesheet for plugin-specific indicators
 * Data retained on uninstall by default
 
 == Installation ==
 
 1. Upload the ZIP through Plugins > Add New Plugin > Upload Plugin
 2. Activate Family Gift Registry
-3. Create a private page and add the shortcode [family_gift_registry]
-4. Ensure the page is only accessible to logged-in family members
-5. Create WordPress user accounts for family members
+3. Create a page and add the shortcode [family_gift_registry]
+4. Restrict the page to the intended logged-in family members
+5. Create and manage family member accounts through WordPress
 6. Configure notifications at Settings > Family Gift Registry
 
 You can also use [family_gift_add] and [family_gift_list] separately.
 
+== CSV Import ==
+
+Administrators can open Settings > Import Gift Lists.
+
+1. Download the supplied CSV template
+2. Populate it and save or export it as CSV
+3. Upload the CSV to view a validation preview
+4. Review invalid rows and duplicate warnings
+5. Confirm the import to add valid rows
+
+The CSV headings must be in this exact order:
+USER, GIFT NAME, OCCASION, PRODUCT LINK, DESCRIPTION, PRICE
+
+* USER is a required existing numerical WordPress user ID
+* GIFT NAME is required and limited to 200 characters
+* OCCASION is required: Christmas, Birthday or Other
+* PRODUCT LINK, DESCRIPTION and PRICE are optional
+* Product links must use HTTP or HTTPS
+* Price must be a non-negative amount
+* Maximum upload size is 5 MB
+* Preview expires after 30 minutes
+* Invalid rows are excluded; duplicate warnings do not prevent import
+* Existing records are not overwritten or deleted
+
+The importer does not create WordPress users or match usernames.
+
 == Important ==
 
 * This plugin does not create or manage WordPress accounts
-* WordPress registration should remain disabled unless you intend to allow public registration
-* Restrict the registry page to logged-in users
+* WordPress registration should remain disabled unless public registration is deliberately required
+* Restrict the registry page to the intended logged-in users
 * Email delivery depends on the site's WordPress mail configuration
 * Claimant identity is not displayed in the front end
-* The gift owner cannot see or change the Taken status
-* This release uses fixed occasions: Christmas, Birthday and Other
-* This is a test release and has not yet undergone a full independent security audit
+* The gift owner cannot see or change the reservation status of their own gifts
+* Reservation indicators: green means reserved by the current user; blue means reserved by another family member
+* Occasions are fixed to Christmas, Birthday and Other
+* Uninstall preserves data by default; deletion must be enabled in plugin settings
+* The plugin has not undergone an independent security audit
 
 == Changelog ==
 
+= 0.1.4 =
+* Added dedicated frontend stylesheet for reservation indicators
+* Green tick for the current user's reservation
+* Blue tick for another family member's reservation
+* Added reservation indicator tooltips
+* Preserved owner privacy
+* No database schema changes
+
 = 0.1.3 =
-* Add csv import function
+* Added administrator CSV import
+* Added downloadable CSV template, validation preview and import confirmation
+* Added row validation and duplicate warnings
 
 = 0.1.2 =
-* Added tool tips to TAKEN check boxes
+* Added tooltips to reservation checkboxes
 
 = 0.1.1 =
-* Added colour coded checkboxes
-Checkbox state	Appearance	                    Meaning
-Green tick	    Green background, white tick	The logged-in user has reserved this gift
-Blue tick	    Blue background, white tick	    Another family member has reserved this gift
-Unchecked	    White background, grey border	Gift is available
+* Added colour-coded reservation checkboxes
+* Green indicates the current user's reservation
+* Blue indicates another family member's reservation
 
 = 0.1.0 =
 * Initial development release

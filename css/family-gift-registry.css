@@ -1,5 +1,11 @@
 /* Family Gift Registry */
 
+/* Filters keep their share of the layout even when the list is
+   empty, so they do not collapse with an empty result set */
+.fgr-filters {
+    min-width: 20%;
+}
+
 /* Results area while an AJAX filter request is in flight */
 .fgr-results {
     transition: opacity 0.15s ease-in-out;

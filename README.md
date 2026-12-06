@@ -1,10 +1,23 @@
 # Family Gift Registry
 
-**Version:** 0.1.3  
-**Status:** Initial development release  
+**Version:** 0.1.4  
+**Status:** Working development release  
 **Licence:** GPL-2.0-or-later
 
-A private WordPress front-end gift registry for family members.
+A private WordPress front-end gift registry for family members. Logged-in users can add and manage their own gift ideas, browse other family members' lists and privately reserve gifts.
+
+## Features
+
+- Front-end gift submission, editing and deletion
+- Combined registry, add-only and list-only shortcodes
+- Filters by family member, occasion and availability
+- Private gift reservations with owner privacy protection
+- Green tick for a gift reserved by the current user
+- Blue tick for a gift reserved by another family member
+- Optional email notifications when a new gift is added
+- Administrator CSV import with preview and validation
+- Theme-inherited presentation with a dedicated plugin stylesheet
+- Data retained on uninstall by default, unless deletion is explicitly enabled
 
 ## Shortcodes
 
@@ -14,48 +27,72 @@ A private WordPress front-end gift registry for family members.
 
 All shortcodes require a logged-in WordPress user.
 
-## Installation and first test
+## Installation
 
 1. Back up the WordPress site and database
-2. Upload and activate the plugin
-3. Create a page named Family Gift Registry
-4. Add `[family_gift_registry]` to the page
-5. Create at least three test accounts
-6. Add gifts under each account
-7. Test owner and non-owner views, edits, deletion and Taken status
-8. Configure email notifications at Settings > Family Gift Registry
+2. Upload the plugin ZIP through **Plugins > Add New Plugin > Upload Plugin**
+3. Activate Family Gift Registry
+4. Create a page for the registry and add `[family_gift_registry]`
+5. Restrict access to the page to the intended family members
+6. Create and manage family member accounts through WordPress
+7. Configure notifications at **Settings > Family Gift Registry**
 
-Do not use real family data until the privacy and permission tests have passed.
+The plugin does not create or manage WordPress user accounts. Keep public registration disabled unless it is deliberately required.
 
 ## Privacy behaviour
 
-- The gift owner sees gift details but not Taken status
-- Other logged-in users see whether a gift is Taken
-- The identity of the person who marked a gift Taken is not displayed
-- Only the gift owner (or an administrator for gift management) can edit or delete a gift
-- A gift owner cannot change their own Taken status
+- A gift owner can see their own gift details but cannot see whether that gift has been reserved
+- Other logged-in users can see whether a gift is available or reserved
+- A green tick identifies a reservation made by the current user
+- A blue tick indicates that another family member has reserved the gift
+- The identity of another person who reserved a gift is never displayed
+- Only the gift owner or an administrator can edit or delete a gift
+- A gift owner cannot reserve or release their own gift
+
+## CSV import
+
+Administrators can access **Settings > Import Gift Lists**.
+
+1. Download the supplied CSV template
+2. Populate it using Excel or Google Sheets, then export it as CSV
+3. Upload the CSV to generate a validation preview
+4. Review invalid rows and duplicate warnings
+5. Confirm the import to add valid rows
+
+The CSV must contain these six columns, in this exact order:
+
+`USER`, `GIFT NAME`, `OCCASION`, `PRODUCT LINK`, `DESCRIPTION`, `PRICE`
+
+- `USER` is required and must be an existing numerical WordPress user ID
+- `GIFT NAME` is required and limited to 200 characters
+- `OCCASION` is required and must be Christmas, Birthday or Other
+- Product link, description and price are optional
+- Product links must use HTTP or HTTPS
+- Price must be a non-negative amount
+- Maximum upload size is 5 MB
+- The preview expires after 30 minutes
+- Invalid rows are excluded; duplicate warnings do not prevent import
+- Existing gift records are not overwritten or deleted
+
+The importer does not create WordPress users or match usernames.
 
 ## Database tables
 
 - `{prefix}family_gifts`
 - `{prefix}family_gift_claims`
 
-The table prefix follows the WordPress installation.
+The table prefix follows the WordPress installation. Version 0.1.4 does not change the database schema.
 
-## Version control
-
-The plugin uses Semantic Versioning. The initial test release is `0.1.0`.
-Increment the patch version for backwards-compatible fixes, the minor version for backwards-compatible features, and the major version for incompatible changes.
-
-## Development notes
+## Development and compatibility
 
 - PHP 7.4+
 - WordPress 6.2+
-- Uses `$wpdb`, `dbDelta()`, WordPress nonces, capability checks, sanitisation and output escaping
+- Uses WordPress database APIs, nonces, capability checks, sanitisation and output escaping
 - No WooCommerce dependency
-- No custom font or colour system; the front end inherits theme styling
+- No custom font system; the front end inherits the active theme's typography and general styling
+- Plugin-specific reservation indicator styling is stored in `css/family-gift-registry.css`
 - Uninstall preserves data unless the administrator explicitly enables deletion
 
 ## Testing status
 
-This package is an initial implementation. It has not yet been run against the target UWH hosting account or independently security-audited. Validate on a staging subdomain and keep backups.
+The current 0.1.4 changes have been confirmed working on the target site. The plugin has not undergone an independent security audit. Maintain regular backups and test future changes before deploying them to a live site.

@@ -36,6 +36,13 @@ final class FGR_Plugin {
 	/**
 	 * Constructor.
 	 */
+	/**
+	 * Whether the action notice has already been rendered in this request.
+	 *
+	 * @var bool
+	 */
+	private $notice_rendered = false;
+
 	private function __construct() {
 		add_action( 'plugins_loaded', array( $this, 'load_textdomain' ) );
 		add_action( 'plugins_loaded', array( $this, 'maybe_upgrade_database' ) );
@@ -45,13 +52,18 @@ final class FGR_Plugin {
 		add_action( 'admin_notices', array( $this, 'admin_notices' ) );
 		add_action( 'init', array( $this, 'handle_frontend_actions' ) );
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_styles' ) );
+		add_action( 'wp_ajax_fgr_filter_gifts', array( $this, 'ajax_filter_gifts' ) );
+		add_action( 'wp_ajax_fgr_toggle_claim', array( $this, 'ajax_toggle_claim' ) );
 
 		// Initialise the separate CSV importer.
 		new FGR_Importer();
 	}
 
 	/**
-	 * Enqueue frontend stylesheet.
+	 * Enqueue frontend stylesheet and script.
+	 *
+	 * The script only enhances the page: filters and reservation
+	 * toggles also work as ordinary form submissions without it.
 	 *
 	 * @return void
 	 */
@@ -61,6 +73,23 @@ final class FGR_Plugin {
 			FGR_URL . 'css/family-gift-registry.css',
 			array(),
 			FGR_VERSION
+		);
+
+		wp_enqueue_script(
+			'family-gift-registry',
+			FGR_URL . 'js/family-gift-registry.js',
+			array(),
+			FGR_VERSION,
+			true
+		);
+
+		wp_localize_script(
+			'family-gift-registry',
+			'fgrAjax',
+			array(
+				'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+				'nonce'   => wp_create_nonce( 'fgr_ajax' ),
+			)
 		);
 	}
 
@@ -418,9 +447,14 @@ final class FGR_Plugin {
 		}
 
 		$claims_table = $wpdb->prefix . 'family_gift_claims';
-		$existing     = $wpdb->get_var( $wpdb->prepare( "SELECT gift_id FROM {$claims_table} WHERE gift_id = %d", $gift_id ) );
+		$claimed_by   = $wpdb->get_var( $wpdb->prepare( "SELECT claimed_by FROM {$claims_table} WHERE gift_id = %d", $gift_id ) );
 
-		if ( $existing ) {
+		if ( null !== $claimed_by ) {
+			if ( (int) $claimed_by !== get_current_user_id() ) {
+				// Reserved by another family member: never release it.
+				$this->redirect_with_notice( 'not_allowed' );
+			}
+
 			$wpdb->delete(
 				$claims_table,
 				array(
@@ -442,6 +476,198 @@ final class FGR_Plugin {
 		}
 
 		$this->redirect_with_notice( 'claim_updated' );
+	}
+
+	/**
+	 * AJAX handler: return the filtered gift table for the current user.
+	 *
+	 * Logged-in users only (no nopriv handler is registered). The
+	 * reservation privacy rules are applied server-side in
+	 * get_filtered_gifts(), exactly as on a full page load.
+	 *
+	 * @return void
+	 */
+	public function ajax_filter_gifts() {
+		if ( ! is_user_logged_in() ) {
+			wp_send_json_error( array( 'message' => __( 'Please log in first.', 'family-gift-registry' ) ), 403 );
+		}
+
+		check_ajax_referer( 'fgr_ajax', 'nonce' );
+
+		$filters = $this->get_filter_values( $_POST );
+		$gifts   = $this->get_filtered_gifts( $filters );
+
+		wp_send_json_success(
+			array(
+				'html'  => $this->render_gifts_table( $gifts ),
+				'count' => count( $gifts ),
+			)
+		);
+	}
+
+	/**
+	 * AJAX handler: reserve or release another member's gift.
+	 *
+	 * The client sends the state it wants (reserve = 1, release = 0);
+	 * the server is the authority and always returns the gift's real
+	 * state, so a gift reserved by someone else can never be released
+	 * or taken over from here.
+	 *
+	 * @return void
+	 */
+	public function ajax_toggle_claim() {
+		if ( ! is_user_logged_in() ) {
+			wp_send_json_error( array( 'message' => __( 'Please log in first.', 'family-gift-registry' ) ), 403 );
+		}
+
+		check_ajax_referer( 'fgr_ajax', 'nonce' );
+
+		global $wpdb;
+
+		$gift_id = isset( $_POST['gift_id'] ) ? absint( $_POST['gift_id'] ) : 0;
+		$gift    = $this->get_gift( $gift_id );
+		$current = get_current_user_id();
+
+		if ( ! $gift || (int) $gift->owner_id === $current ) {
+			wp_send_json_error( array( 'message' => __( 'You are not allowed to perform that action.', 'family-gift-registry' ) ), 403 );
+		}
+
+		$want_reserve = ! empty( $_POST['reserve'] );
+		$claims_table = $wpdb->prefix . 'family_gift_claims';
+		$claimed_by   = $wpdb->get_var( $wpdb->prepare( "SELECT claimed_by FROM {$claims_table} WHERE gift_id = %d", $gift_id ) );
+
+		if ( null !== $claimed_by && (int) $claimed_by !== $current ) {
+			wp_send_json_success(
+				array(
+					'gift_id' => $gift_id,
+					'state'   => 'other',
+					'message' => __( 'Reserved by another family member.', 'family-gift-registry' ),
+				)
+			);
+		}
+
+		if ( $want_reserve && null === $claimed_by ) {
+			$wpdb->insert(
+				$claims_table,
+				array(
+					'gift_id'    => $gift_id,
+					'claimed_by' => $current,
+					'claimed_at' => current_time( 'mysql' ),
+				),
+				array( '%d', '%d', '%s' )
+			);
+		} elseif ( ! $want_reserve && null !== $claimed_by ) {
+			$wpdb->delete(
+				$claims_table,
+				array(
+					'gift_id'    => $gift_id,
+					'claimed_by' => $current,
+				),
+				array( '%d', '%d' )
+			);
+		}
+
+		// Re-read the authoritative state (covers a lost race on insert).
+		$claimed_by = $wpdb->get_var( $wpdb->prepare( "SELECT claimed_by FROM {$claims_table} WHERE gift_id = %d", $gift_id ) );
+
+		if ( null === $claimed_by ) {
+			$state = 'available';
+		} elseif ( (int) $claimed_by === $current ) {
+			$state = 'mine';
+		} else {
+			$state = 'other';
+		}
+
+		wp_send_json_success(
+			array(
+				'gift_id' => $gift_id,
+				'state'   => $state,
+			)
+		);
+	}
+
+	/**
+	 * Sanitise filter values from a request array.
+	 *
+	 * @param array $source Typically $_GET or $_POST.
+	 * @return array{user:int,occasion:string,taken:string}
+	 */
+	private function get_filter_values( $source ) {
+		$occasion = isset( $source['fgr_occasion'] ) ? sanitize_text_field( wp_unslash( $source['fgr_occasion'] ) ) : '';
+		$allowed  = apply_filters( 'fgr_allowed_occasions', array( 'Christmas', 'Birthday', 'Other' ) );
+
+		if ( ! in_array( $occasion, $allowed, true ) ) {
+			$occasion = '';
+		}
+
+		$taken = isset( $source['fgr_taken'] ) ? sanitize_key( wp_unslash( $source['fgr_taken'] ) ) : '';
+
+		if ( ! in_array( $taken, array( 'available', 'taken' ), true ) ) {
+			$taken = '';
+		}
+
+		return array(
+			'user'     => isset( $source['fgr_user'] ) ? absint( $source['fgr_user'] ) : 0,
+			'occasion' => $occasion,
+			'taken'    => $taken,
+		);
+	}
+
+	/**
+	 * Fetch gifts for the given filters, with reservation state for
+	 * the current user.
+	 *
+	 * Privacy: for the owner's own gifts is_taken is NULL, so the
+	 * reservation status is never exposed to the owner. Availability
+	 * filtering happens in SQL and, as before, only covers other
+	 * members' gifts — an owner has no visible availability state.
+	 *
+	 * @param array $filters From get_filter_values().
+	 * @return array
+	 */
+	private function get_filtered_gifts( $filters ) {
+		global $wpdb;
+
+		$current_user = get_current_user_id();
+		$gifts_table  = $wpdb->prefix . 'family_gifts';
+		$claims_table = $wpdb->prefix . 'family_gift_claims';
+
+		$where  = array();
+		$params = array();
+
+		if ( $filters['user'] ) {
+			$where[]  = 'g.owner_id = %d';
+			$params[] = $filters['user'];
+		}
+
+		if ( '' !== $filters['occasion'] ) {
+			$where[]  = 'g.occasion = %s';
+			$params[] = $filters['occasion'];
+		}
+
+		if ( 'taken' === $filters['taken'] ) {
+			$where[]  = 'c.gift_id IS NOT NULL AND g.owner_id <> %d';
+			$params[] = $current_user;
+		} elseif ( 'available' === $filters['taken'] ) {
+			$where[]  = 'c.gift_id IS NULL AND g.owner_id <> %d';
+			$params[] = $current_user;
+		}
+
+		$where_sql = $where ? 'WHERE ' . implode( ' AND ', $where ) : '';
+
+		$sql = "SELECT g.*, u.display_name,
+			CASE WHEN g.owner_id = %d THEN NULL
+				WHEN c.gift_id IS NULL THEN 0 ELSE 1 END AS is_taken,
+			CASE WHEN c.claimed_by = %d THEN 1 ELSE 0 END AS claimed_by_current_user
+			FROM {$gifts_table} g
+			LEFT JOIN {$wpdb->users} u ON u.ID = g.owner_id
+			LEFT JOIN {$claims_table} c ON c.gift_id = g.id
+			{$where_sql}
+			ORDER BY g.created_at DESC, g.id DESC";
+
+		$query_params = array_merge( array( $current_user, $current_user ), $params );
+
+		return $wpdb->get_results( $wpdb->prepare( $sql, $query_params ) );
 	}
 
 	/**
@@ -585,7 +811,10 @@ final class FGR_Plugin {
 	 */
 	public function render_add_form() {
 		if ( ! is_user_logged_in() ) {
-			return $this->login_message();
+			// Return nothing when logged out (Simon, 2026-12-06): the
+			// list shortcode shows the single login prompt, so pages
+			// combining both shortcodes do not duplicate the message.
+			return '';
 		}
 
 		ob_start();
@@ -645,60 +874,12 @@ final class FGR_Plugin {
 			return $this->login_message();
 		}
 
-		global $wpdb;
-
 		$current_user = get_current_user_id();
-		$gifts_table  = $wpdb->prefix . 'family_gifts';
-		$claims_table = $wpdb->prefix . 'family_gift_claims';
-
-		$filter_user  = isset( $_GET['fgr_user'] ) ? absint( $_GET['fgr_user'] ) : 0;
-		$filter_occ   = isset( $_GET['fgr_occasion'] ) ? sanitize_text_field( wp_unslash( $_GET['fgr_occasion'] ) ) : '';
-		$filter_taken = isset( $_GET['fgr_taken'] ) ? sanitize_key( wp_unslash( $_GET['fgr_taken'] ) ) : '';
-
-		$where  = array();
-		$params = array();
-
-		if ( $filter_user ) {
-			$where[]  = 'g.owner_id = %d';
-			$params[] = $filter_user;
-		}
-
-		if ( in_array( $filter_occ, array( 'Christmas', 'Birthday', 'Other' ), true ) ) {
-			$where[]  = 'g.occasion = %s';
-			$params[] = $filter_occ;
-		}
-
-		$where_sql = $where ? 'WHERE ' . implode( ' AND ', $where ) : '';
-
-		$sql = "SELECT g.*, u.display_name,
-			CASE WHEN g.owner_id = %d THEN NULL
-				WHEN c.gift_id IS NULL THEN 0 ELSE 1 END AS is_taken,
-			CASE WHEN c.claimed_by = %d THEN 1 ELSE 0 END AS claimed_by_current_user
-			FROM {$gifts_table} g
-			LEFT JOIN {$wpdb->users} u ON u.ID = g.owner_id
-			LEFT JOIN {$claims_table} c ON c.gift_id = g.id
-			{$where_sql}
-			ORDER BY g.created_at DESC, g.id DESC";
-
-		$query_params = array_merge( array( $current_user, $current_user ), $params );
-		$prepared     = $wpdb->prepare( $sql, $query_params );
-		$gifts        = $wpdb->get_results( $prepared );
-
-		if ( 'taken' === $filter_taken ) {
-			$gifts = array_filter(
-				$gifts,
-				function( $gift ) use ( $current_user ) {
-					return (int) $gift->owner_id !== $current_user && 1 === (int) $gift->is_taken;
-				}
-			);
-		} elseif ( 'available' === $filter_taken ) {
-			$gifts = array_filter(
-				$gifts,
-				function( $gift ) use ( $current_user ) {
-					return (int) $gift->owner_id !== $current_user && 0 === (int) $gift->is_taken;
-				}
-			);
-		}
+		$filters      = $this->get_filter_values( $_GET );
+		$filter_user  = $filters['user'];
+		$filter_occ   = $filters['occasion'];
+		$filter_taken = $filters['taken'];
+		$gifts        = $this->get_filtered_gifts( $filters );
 
 		$users = get_users(
 			array(
@@ -712,6 +893,8 @@ final class FGR_Plugin {
 		?>
 		<section class="fgr-section fgr-list-section">
 			<h2><?php esc_html_e( 'Family gift list', 'family-gift-registry' ); ?></h2>
+
+			<?php echo $this->render_notice(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Notice text is escaped inside render_notice(). ?>
 
 			<form method="get" class="fgr-filters">
 				<p>
@@ -749,9 +932,36 @@ final class FGR_Plugin {
 				</p>
 			</form>
 
-			<?php if ( empty( $gifts ) ) : ?>
-				<p><?php esc_html_e( 'No gift ideas found.', 'family-gift-registry' ); ?></p>
-			<?php else : ?>
+			<div class="fgr-results" aria-live="polite">
+				<?php echo $this->render_gifts_table( $gifts ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Markup is escaped inside render_gifts_table(). ?>
+			</div>
+		</section>
+		<?php
+
+		return ob_get_clean();
+	}
+
+	/**
+	 * Render the gift table (or the empty message) for a set of gifts.
+	 *
+	 * Shared by the full page render and the AJAX filter handler, so
+	 * both paths apply identical escaping and privacy rules.
+	 *
+	 * @param array $gifts Gift rows from get_filtered_gifts().
+	 * @return string
+	 */
+	private function render_gifts_table( $gifts ) {
+		$current_user = get_current_user_id();
+
+		ob_start();
+
+		if ( empty( $gifts ) ) {
+			?>
+			<p><?php esc_html_e( 'No gift ideas found.', 'family-gift-registry' ); ?></p>
+			<?php
+			return ob_get_clean();
+		}
+		?>
 				<div class="fgr-table-wrap">
 					<table class="fgr-table">
 						<thead>
@@ -795,7 +1005,8 @@ final class FGR_Plugin {
 												<label>
 													<input
 														type="checkbox"
-														class="<?php echo esc_attr( $checkbox_class ); ?>"
+														data-gift-id="<?php echo esc_attr( $gift->id ); ?>"
+														class="fgr-claim-checkbox <?php echo esc_attr( $checkbox_class ); ?>"
 														title="<?php echo esc_attr( $checkbox_title ); ?>"
 														name="taken"
 														value="1"
@@ -847,8 +1058,6 @@ final class FGR_Plugin {
 						</tbody>
 					</table>
 				</div>
-			<?php endif; ?>
-		</section>
 		<?php
 
 		return ob_get_clean();
@@ -940,9 +1149,11 @@ final class FGR_Plugin {
 	 * @return string
 	 */
 	private function render_notice() {
-		if ( empty( $_GET['fgr_notice'] ) ) {
+		if ( $this->notice_rendered || empty( $_GET['fgr_notice'] ) ) {
 			return '';
 		}
+
+		$this->notice_rendered = true;
 
 		$notice = sanitize_key( wp_unslash( $_GET['fgr_notice'] ) );
 

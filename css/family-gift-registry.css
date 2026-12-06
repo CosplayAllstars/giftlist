@@ -1,4 +1,15 @@
-/* Family Gift Registry checkboxes */
+/* Family Gift Registry */
+
+/* Results area while an AJAX filter request is in flight */
+.fgr-results {
+    transition: opacity 0.15s ease-in-out;
+}
+
+.fgr-results.fgr-loading {
+    opacity: 0.5;
+}
+
+/* Reservation checkboxes */
 
 .fgr-checkbox-own,
 .fgr-checkbox-other,

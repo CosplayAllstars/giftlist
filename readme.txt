@@ -4,7 +4,7 @@ Tags: family, wishlist, gift registry, private, gifts
 Requires at least: 6.2
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 0.1.4
+Stable tag: 0.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -17,7 +17,7 @@ Family Gift Registry provides a private front-end gift registry for logged-in Wo
 Features include:
 * Front-end gift submission, editing and deletion
 * Combined registry, add-only and list-only shortcodes
-* Family member, occasion and availability filters
+* Family member, occasion and availability filters, updated in place without a page reload (with a no-JavaScript fallback)
 * Private gift reservations with owner privacy protection
 * Green and blue reservation indicators to distinguish who made a reservation without revealing another member's identity
 * Optional email notifications when a new gift is added
@@ -76,6 +76,15 @@ The importer does not create WordPress users or match usernames.
 * The plugin has not undergone an independent security audit
 
 == Changelog ==
+
+= 0.2.0 =
+* AJAX filters update the gift list in place; filtered views keep a shareable URL and still work without JavaScript
+* AJAX reserve/release updates the row in place; the server returns the authoritative reservation state
+* Fixed reserve toggle attempting to release another member's reservation
+* [family_gift_add] returns nothing when logged out, so combined pages show one login prompt
+* Action notices appear on standalone list pages, once per page
+* Availability filtering moved into the database query; occasion filter uses the allowed-occasions list
+* No database schema changes
 
 = 0.1.4 =
 * Added dedicated frontend stylesheet for reservation indicators

@@ -1,19 +1,33 @@
-## 0.1.4 - Minor release
-- Added a dedicated frontend stylesheet for the reservation indicators
-- Displayed a green tick for gifts reserved by the current user
-- Displayed a blue tick for gifts reserved by another family member
-- Preserved reservation privacy for gift owners
-- No database changes
-
 # Changelog
+
+## 0.1.4 - Minor release
+
+- Added a dedicated frontend stylesheet at `css/family-gift-registry.css`
+- Added distinct reservation indicators: green for the current user's reservation and blue for another family member's reservation
+- Added explanatory tooltips to reservation indicators
+- Preserved the rule that gift owners cannot see reservation status for their own gifts
+- Enqueued the stylesheet using the plugin version for cache invalidation
+- Updated plugin documentation and release metadata
+- No database schema changes
+
 ## 0.1.3 - Minor release
-- Added csv import function
+
+- Added administrator CSV import for gift lists
+- Added downloadable CSV template
+- Added upload validation and import preview
+- Added row-level validation and duplicate warnings
+- Added confirmation step before importing valid rows
+- Existing gift records are not overwritten or deleted by imports
 
 ## 0.1.2 - Minor release
-- Added tooltip to TAKEN check boxes 
+
+- Added tooltips to reservation checkboxes
 
 ## 0.1.1 - Minor release
-- Added colour variations to TAKEN check boxes 
+
+- Added colour-coded reservation checkboxes
+- Green indicates a reservation made by the current user
+- Blue indicates a reservation made by another family member
 
 ## 0.1.0 - Initial development release
 
@@ -26,11 +40,11 @@
 - Added translation-ready strings and theme-inherited presentation
 - Added uninstall handler that preserves data by default
 
-## Known limitations
+## Current limitations
 
-- Occasions are currently fixed to Christmas, Birthday and Other
-- The first release uses a single Taken state, not separate reserved and purchased states
-- No claimant identity is displayed in the front end
-- Email notifications use wp_mail and depend on working site email delivery
+- Occasions are fixed to Christmas, Birthday and Other
+- The registry uses a single reserved/taken state, not separate reserved and purchased states
+- Claimant identity is not displayed in the front end
+- Email notifications use `wp_mail()` and depend on working site email delivery
 - User account creation and family membership are managed by WordPress
-- The plugin requires functional testing on the target hosting environment before wider use
+- The plugin has not undergone an independent security audit

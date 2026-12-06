@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Family Gift Registry
  * Description: A private, front-end family gift list with owner-controlled entries and private gift reservations.
- * Version: 0.1.4
+ * Version: 0.2.0
  * Requires at least: 6.2
  * Requires PHP: 7.4
  * Author: K2Joom
@@ -21,12 +21,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Plugin version.
  */
-define( 'FGR_VERSION', '0.1.4' );
+define( 'FGR_VERSION', '0.2.0' );
 
 /**
  * Database version.
  *
- * This remains unchanged because version 0.1.4 does not require
+ * This remains unchanged because version 0.2.0 does not require
  * any changes to the existing database structure.
  */
 define( 'FGR_DB_VERSION', '1.0' );

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.0 - Feature release
+
+- Added AJAX gift list filters: changing Family member, Occasion or Availability now updates the list in place, with the filtered view reflected in the page URL so it can be shared or bookmarked; the Filter button still works without JavaScript
+- Added AJAX reserve/release: ticking a reservation checkbox now updates that row in place; the server returns the gift's authoritative state, so a gift reserved by another family member can never be released or taken over
+- Fixed the non-AJAX reserve toggle attempting to release another member's reservation (it now refuses, as intended)
+- Changed `[family_gift_add]` to return nothing when logged out, so pages combining the add and list shortcodes show a single login prompt from the list
+- Action notices ("Gift idea added" etc.) now also appear on standalone list pages, and never more than once per page
+- Availability filtering now happens in the database query instead of after fetching every gift; results are unchanged (availability only applies to other members' gifts, as before)
+- Occasion filter now uses the same allowed-occasions list as gift validation
+- Removed stray files from the repository: the 0.1.3 release ZIP, a duplicate stylesheet at the plugin root, and an empty includes/s.txt
+- No database schema changes
+
 ## 0.1.4 - Minor release
 
 - Added a dedicated frontend stylesheet at `css/family-gift-registry.css`

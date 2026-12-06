@@ -1,6 +1,6 @@
 # Family Gift Registry
 
-**Version:** 0.1.4  
+**Version:** 0.2.0  
 **Status:** Working development release  
 **Licence:** GPL-2.0-or-later
 
@@ -10,8 +10,8 @@ A private WordPress front-end gift registry for family members. Logged-in users 
 
 - Front-end gift submission, editing and deletion
 - Combined registry, add-only and list-only shortcodes
-- Filters by family member, occasion and availability
-- Private gift reservations with owner privacy protection
+- Filters by family member, occasion and availability, updated in place via AJAX (with a no-JavaScript fallback) and reflected in the page URL
+- Private gift reservations with owner privacy protection; reserving or releasing a gift also updates in place via AJAX
 - Green tick for a gift reserved by the current user
 - Blue tick for a gift reserved by another family member
 - Optional email notifications when a new gift is added
@@ -25,7 +25,7 @@ A private WordPress front-end gift registry for family members. Logged-in users 
 - `[family_gift_add]` - gift submission form only
 - `[family_gift_list]` - family gift list only
 
-All shortcodes require a logged-in WordPress user.
+All shortcodes require a logged-in WordPress user. When logged out, `[family_gift_add]` returns nothing and `[family_gift_list]` / `[family_gift_registry]` show a single login prompt, so combined pages do not duplicate the message.
 
 ## Installation
 
@@ -81,7 +81,7 @@ The importer does not create WordPress users or match usernames.
 - `{prefix}family_gifts`
 - `{prefix}family_gift_claims`
 
-The table prefix follows the WordPress installation. Version 0.1.4 does not change the database schema.
+The table prefix follows the WordPress installation. Version 0.2.0 does not change the database schema.
 
 ## Development and compatibility
 
@@ -95,4 +95,4 @@ The table prefix follows the WordPress installation. Version 0.1.4 does not chan
 
 ## Testing status
 
-The current 0.1.4 changes have been confirmed working on the target site. The plugin has not undergone an independent security audit. Maintain regular backups and test future changes before deploying them to a live site.
+Version 0.1.4 was confirmed working on the target site. Version 0.2.0 (AJAX filters and reservation toggles, plus fixes) is awaiting live testing on the target site. The plugin has not undergone an independent security audit. Maintain regular backups and test future changes before deploying them to a live site.

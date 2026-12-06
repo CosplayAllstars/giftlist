@@ -1,3 +1,10 @@
+## 0.1.4 - Minor release
+- Added a dedicated frontend stylesheet for the reservation indicators
+- Displayed a green tick for gifts reserved by the current user
+- Displayed a blue tick for gifts reserved by another family member
+- Preserved reservation privacy for gift owners
+- No database changes
+
 # Changelog
 ## 0.1.3 - Minor release
 - Added csv import function

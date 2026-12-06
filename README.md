@@ -1,8 +1,8 @@
 # Family Gift Registry
 
-WordPress plugin source archive for Family Gift Registry.
+WordPress plugin project for the Family Gift Registry site.
 
-- Current supplied release: 0.1.3
-- Plugin package: `family-gift-registry-0.1.3.zip`
+- Supplied installed release: 0.1.3
+- Plugin package supplied for this repository: `family-gift-registry-0.1.3.zip`
 
-The ZIP is the complete installable WordPress plugin package. Extract it to inspect the plugin source.
+The repository has been initialised. The 0.1.3 plugin archive and extracted source files still need to be uploaded to complete the import.

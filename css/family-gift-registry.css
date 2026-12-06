@@ -1,1 +1,55 @@
+/* Family Gift Registry checkboxes */
 
+.fgr-checkbox-own,
+.fgr-checkbox-other,
+.fgr-checkbox-available {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+    position: relative;
+    cursor: pointer;
+    vertical-align: middle;
+    margin: 0;
+}
+
+.fgr-checkbox-available {
+    background-color: #fff;
+}
+
+.fgr-checkbox-own:checked {
+    background-color: #4CAF50 !important;
+    border-color: #4CAF50 !important;
+}
+
+.fgr-checkbox-other:checked {
+    background-color: #2563EB !important;
+    border-color: #2563EB !important;
+}
+
+.fgr-checkbox-own:checked::after,
+.fgr-checkbox-other:checked::after {
+    content: "";
+    position: absolute;
+    left: 5px;
+    top: 1px;
+    width: 6px;
+    height: 12px;
+    border: solid white;
+    border-width: 0 3px 3px 0;
+    transform: rotate(45deg);
+}
+
+.fgr-checkbox-other:disabled {
+    cursor: not-allowed;
+    opacity: 1;
+}
+
+.fgr-checkbox-own:focus-visible,
+.fgr-checkbox-other:focus-visible,
+.fgr-checkbox-available:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+}

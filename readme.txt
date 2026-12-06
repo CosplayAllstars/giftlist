@@ -81,7 +81,6 @@ The importer does not create WordPress users or match usernames.
 * Added dedicated frontend stylesheet for reservation indicators
 * Green tick for the current user's reservation
 * Blue tick for another family member's reservation
-* Added reservation indicator tooltips
 * Preserved owner privacy
 * No database schema changes
 
